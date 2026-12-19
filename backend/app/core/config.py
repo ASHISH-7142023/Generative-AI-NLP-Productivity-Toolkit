@@ -52,6 +52,17 @@ class Settings(BaseSettings):
         description="Log output format: 'text' for human readability or 'json' for structured log aggregation",
     )
 
+    ENABLE_RATE_LIMITING: bool = Field(
+        default=True,
+        description="Enable per-IP in-memory sliding-window rate limiting middleware",
+    )
+    RATE_LIMIT_PER_MINUTE: int = Field(
+        default=120,
+        ge=1,
+        le=10000,
+        description="Maximum allowed requests per client IP per minute",
+    )
+
     @property
     def cors_origins(self) -> List[str]:
         """Parse comma-separated origins or return single origin, plus local defaults."""
