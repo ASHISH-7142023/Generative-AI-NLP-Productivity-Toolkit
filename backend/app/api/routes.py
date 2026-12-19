@@ -1,7 +1,6 @@
 """FastAPI router defining all endpoints for the productivity toolkit."""
 
 import platform
-import sys
 import time
 from fastapi import APIRouter, status
 from app.core.config import settings
@@ -18,6 +17,10 @@ from app.api.schemas import (
     MeetingSummaryRequest,
 )
 from app.core.cost_calculator import calculate_cost, estimate_token_count
+from app.services.data_analysis_service import data_analysis_service
+from app.services.resume_service import resume_service
+from app.services.interview_service import interview_service
+from app.services.meeting_service import meeting_service
 
 _server_start_time = time.time()
 
@@ -40,10 +43,7 @@ def _make_feature_response(feature: str, result: str, prompt_text: str = "") -> 
             cached=False,
         ),
     )
-from app.services.data_analysis_service import data_analysis_service
-from app.services.resume_service import resume_service
-from app.services.interview_service import interview_service
-from app.services.meeting_service import meeting_service
+
 
 router = APIRouter(prefix="/api", tags=["Productivity Toolkit"])
 
