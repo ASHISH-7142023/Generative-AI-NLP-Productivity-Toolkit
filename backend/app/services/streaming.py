@@ -51,3 +51,14 @@ async def simulate_text_stream(
 
     # Final completion event
     yield format_sse_event({"done": True, "total_characters": length}, event="done")
+
+
+def format_sse_comment(comment: str = "keep-alive") -> str:
+    """Formats an SSE comment line suitable for periodic connection heartbeats."""
+    sanitized = comment.replace("\n", " ").strip() or "keep-alive"
+    return f": {sanitized}\n\n"
+
+
+def format_sse_error(message: str, code: str = "STREAM_ERROR") -> str:
+    """Formats a structured error event to signal mid-stream failures cleanly."""
+    return format_sse_event({"error": {"code": code, "message": message}}, event="error")
