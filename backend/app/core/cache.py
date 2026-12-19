@@ -91,12 +91,24 @@ class ResponseCache:
                 return True
             return False
 
-    def clear(self) -> None:
-        """Clears all cached entries and resets statistics."""
+    def purge_expired(self) -> int:
+        """Removes all expired entries and returns the count purged."""
         with self._lock:
+            return self._evict_expired_locked()
+
+    def __len__(self) -> int:
+        """Returns the current number of stored cache entries."""
+        with self._lock:
+            return len(self._cache)
+
+    def clear(self) -> int:
+        """Clears all cached entries, resets statistics, and returns cleared count."""
+        with self._lock:
+            count = len(self._cache)
             self._cache.clear()
             self.hits = 0
             self.misses = 0
+            return count
 
     def stats(self) -> Dict[str, Any]:
         """Returns cache telemetry statistics."""
