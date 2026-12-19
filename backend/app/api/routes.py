@@ -96,7 +96,8 @@ async def system_metrics() -> SystemMetricsResponse:
 async def generate_eda(request: EDARequest) -> FeatureResponse:
     """Generate commented Python code for exploratory data analysis using Pandas."""
     result = await data_analysis_service.generate_eda_code(request)
-    return _make_feature_response("eda", result)
+    prompt_text = "\n".join(filter(None, [request.dataset_description, request.filename, request.analysis_goals]))
+    return _make_feature_response("eda", result, prompt_text=prompt_text)
 
 
 @router.post(
@@ -108,7 +109,8 @@ async def generate_eda(request: EDARequest) -> FeatureResponse:
 async def generate_visualization(request: VisualizationRequest) -> FeatureResponse:
     """Generate commented Python code for plotting with Matplotlib and Seaborn."""
     result = await data_analysis_service.generate_visualization_code(request)
-    return _make_feature_response("visualization", result)
+    prompt_text = "\n".join(filter(None, [request.dataset_description, request.visualization_goal, request.columns]))
+    return _make_feature_response("visualization", result, prompt_text=prompt_text)
 
 
 @router.post(
@@ -145,7 +147,8 @@ async def generate_cover_letter(request: CoverLetterRequest) -> FeatureResponse:
 async def generate_interview_questions(request: InterviewQuestionRequest) -> FeatureResponse:
     """Generate programming interview questions for specified language and difficulty."""
     result = await interview_service.generate_interview_questions(request)
-    return _make_feature_response("interview", result)
+    prompt_text = f"{request.language} ({request.difficulty.value}) x{request.count} {request.topic or ''}".strip()
+    return _make_feature_response("interview", result, prompt_text=prompt_text)
 
 
 @router.post(
@@ -157,4 +160,4 @@ async def generate_interview_questions(request: InterviewQuestionRequest) -> Fea
 async def summarize_meeting(request: MeetingSummaryRequest) -> FeatureResponse:
     """Summarize meeting notes into overview, speaker updates, blockers, and action items."""
     result = await meeting_service.summarize_meeting(request)
-    return _make_feature_response("meeting", result)
+    return _make_feature_response("meeting", result, prompt_text=request.notes)
