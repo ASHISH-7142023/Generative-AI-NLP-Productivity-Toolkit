@@ -2,9 +2,12 @@
 
 import time
 from collections import defaultdict
+from typing import Tuple
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
+
+from app.core.config import settings
 
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
@@ -43,18 +46,63 @@ class InMemoryRateLimiter:
         self.window_seconds = 60.0
         self.requests = defaultdict(list)
 
-    def is_allowed(self, client_ip: str) -> bool:
+    def check(self, client_ip: str) -> Tuple[bool, int]:
+        """Checks rate limit and returns (allowed, remaining_requests)."""
         now = time.time()
         cutoff = now - self.window_seconds
 
         # Prune timestamps older than window
-        self.requests[client_ip] = [t for t in self.requests[client_ip] if t > cutoff]
+        recent = [t for t in self.requests[client_ip] if t > cutoff]
+        self.requests[client_ip] = recent
 
-        if len(self.requests[client_ip]) >= self.requests_per_minute:
-            return False
+        if len(recent) >= self.requests_per_minute:
+            return False, 0
 
-        self.requests[client_ip].append(now)
-        return True
+        recent.append(now)
+        remaining = max(0, self.requests_per_minute - len(recent))
+        return True, remaining
+
+    def is_allowed(self, client_ip: str) -> bool:
+        allowed, _ = self.check(client_ip)
+        return allowed
 
 
-rate_limiter = InMemoryRateLimiter(requests_per_minute=120)
+rate_limiter = InMemoryRateLimiter(requests_per_minute=settings.RATE_LIMIT_PER_MINUTE)
+
+
+class RateLimitMiddleware(BaseHTTPMiddleware):
+    """Per-IP sliding-window rate limiting middleware returning HTTP 429 on overflow."""
+
+    EXEMPT_PATHS = {"/api/health", "/", "/docs", "/redoc", "/openapi.json"}
+
+    def __init__(self, app, limiter: InMemoryRateLimiter = rate_limiter):
+        super().__init__(app)
+        self.limiter = limiter
+
+    async def dispatch(self, request: Request, call_next) -> Response:
+        if request.url.path in self.EXEMPT_PATHS:
+            return await call_next(request)
+
+        client_ip = request.client.host if request.client else "unknown"
+        allowed, remaining = self.limiter.check(client_ip)
+        if not allowed:
+            return JSONResponse(
+                status_code=429,
+                headers={
+                    "Retry-After": "60",
+                    "X-RateLimit-Limit": str(self.limiter.requests_per_minute),
+                    "X-RateLimit-Remaining": "0",
+                },
+                content={
+                    "success": False,
+                    "error": {
+                        "code": "RATE_LIMIT_EXCEEDED",
+                        "message": "Too many requests. Please wait a minute before retrying.",
+                    },
+                },
+            )
+
+        response = await call_next(request)
+        response.headers["X-RateLimit-Limit"] = str(self.limiter.requests_per_minute)
+        response.headers["X-RateLimit-Remaining"] = str(remaining)
+        return response
