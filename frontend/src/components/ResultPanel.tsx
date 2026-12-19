@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Copy, Check, Printer, Trash2 } from 'lucide-react';
 import { ExportDropdown } from './ExportDropdown';
+import { ContentMetrics } from './ContentMetrics';
 
 interface ResultPanelProps {
   title: string;
@@ -40,15 +41,15 @@ export const ResultPanel: React.FC<ResultPanelProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-border-color shadow-sm overflow-hidden printable-content">
+    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-border-color dark:border-slate-800 shadow-sm overflow-hidden printable-content">
       {/* Panel Header */}
-      <div className="px-6 py-4 border-b border-border-color flex flex-wrap items-center justify-between gap-3 bg-slate-50/50 no-print">
+      <div className="px-6 py-4 border-b border-border-color dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50/50 dark:bg-slate-900/70 no-print">
         <div>
-          <h2 className="text-sm font-bold text-text-primary tracking-tight">
+          <h2 className="text-sm font-bold text-text-primary dark:text-white tracking-tight">
             {title}
           </h2>
           {subtitle && (
-            <p className="text-xs text-text-secondary">{subtitle}</p>
+            <p className="text-xs text-text-secondary dark:text-slate-400">{subtitle}</p>
           )}
         </div>
 
@@ -105,11 +106,18 @@ export const ResultPanel: React.FC<ResultPanelProps> = ({
         {children ? (
           children
         ) : (
-          <pre className="text-xs sm:text-sm font-mono text-slate-800 whitespace-pre-wrap break-words leading-relaxed bg-slate-50 p-4 rounded-xl border border-slate-200 max-h-[600px] overflow-y-auto">
+          <pre className="text-xs sm:text-sm font-mono text-slate-800 dark:text-slate-200 whitespace-pre-wrap break-words leading-relaxed bg-slate-50 dark:bg-slate-950/60 p-4 rounded-xl border border-slate-200 dark:border-slate-800 max-h-[600px] overflow-y-auto">
             {content}
           </pre>
         )}
       </div>
+
+      {/* Footer Metrics */}
+      {content && (
+        <div className="px-6 py-3 border-t border-border-color dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/60 flex items-center justify-end no-print">
+          <ContentMetrics content={content} />
+        </div>
+      )}
     </div>
   );
 };
