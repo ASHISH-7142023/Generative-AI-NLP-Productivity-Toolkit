@@ -40,4 +40,16 @@ describe('ApiClient & ApiClientError', () => {
       /Cannot connect to backend server/
     );
   });
+
+  it('translates aborted requests into a TIMEOUT_ERROR ApiClientError', async () => {
+    global.fetch = vi
+      .fn()
+      .mockRejectedValue(new DOMException('The operation was aborted.', 'AbortError'));
+
+    await expect(apiClient.getHealth()).rejects.toMatchObject({
+      name: 'ApiClientError',
+      code: 'TIMEOUT_ERROR',
+      statusCode: 504,
+    });
+  });
 });
