@@ -16,6 +16,10 @@ class ModelPricing(NamedTuple):
 MODEL_RATES: Dict[str, ModelPricing] = {
     "gpt-4o-mini": ModelPricing(input_cost_per_million=0.15, output_cost_per_million=0.60),
     "gpt-4o": ModelPricing(input_cost_per_million=2.50, output_cost_per_million=10.00),
+    "gpt-4o-2024-08-06": ModelPricing(input_cost_per_million=2.50, output_cost_per_million=10.00),
+    "gpt-4.1": ModelPricing(input_cost_per_million=2.00, output_cost_per_million=8.00),
+    "gpt-4.1-mini": ModelPricing(input_cost_per_million=0.40, output_cost_per_million=1.60),
+    "o3-mini": ModelPricing(input_cost_per_million=1.10, output_cost_per_million=4.40),
     "gpt-3.5-turbo": ModelPricing(input_cost_per_million=0.50, output_cost_per_million=1.50),
     "gpt-3.5-turbo-0125": ModelPricing(input_cost_per_million=0.50, output_cost_per_million=1.50),
 }
@@ -53,10 +57,21 @@ def calculate_cost(
     Returns:
         Estimated cost in USD rounded to 6 decimal places.
     """
+    safe_prompt = max(0, prompt_tokens)
+    safe_completion = max(0, completion_tokens)
     pricing = MODEL_RATES.get(model.lower(), DEFAULT_RATE)
-    input_cost = (prompt_tokens / 1_000_000.0) * pricing.input_cost_per_million
-    output_cost = (completion_tokens / 1_000_000.0) * pricing.output_cost_per_million
+    input_cost = (safe_prompt / 1_000_000.0) * pricing.input_cost_per_million
+    output_cost = (safe_completion / 1_000_000.0) * pricing.output_cost_per_million
     return round(input_cost + output_cost, 6)
+
+
+def format_cost_usd(cost: float) -> str:
+    """Formats a USD cost estimate for human-readable telemetry output."""
+    if cost <= 0:
+        return "$0.00"
+    if cost < 0.0001:
+        return "<$0.0001"
+    return f"${cost:.4f}"
 
 
 def get_token_breakdown(
