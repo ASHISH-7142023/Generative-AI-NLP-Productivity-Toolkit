@@ -3,9 +3,12 @@
 import platform
 import time
 from fastapi import APIRouter, status
+from app.core.cache import app_cache
 from app.core.config import settings
 from app.api.schemas import (
     HealthResponse,
+    CacheStatsResponse,
+    CacheClearResponse,
     SystemMetricsResponse,
     FeatureResponse,
     UsageMetadata,
@@ -84,7 +87,20 @@ async def system_metrics() -> SystemMetricsResponse:
         python_version=platform.python_version(),
         configured_model=settings.OPENAI_MODEL,
         active_endpoints=len(router.routes),
+        cache=CacheStatsResponse(**app_cache.stats()),
     )
+
+
+@router.post(
+    "/system/cache/clear",
+    response_model=CacheClearResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Clear the in-memory response cache",
+)
+async def clear_response_cache() -> CacheClearResponse:
+    """Purges all cached entries and resets cache hit/miss counters."""
+    cleared = app_cache.clear()
+    return CacheClearResponse(status="ok", cleared_entries=cleared)
 
 
 @router.post(

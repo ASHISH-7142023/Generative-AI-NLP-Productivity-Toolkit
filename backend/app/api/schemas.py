@@ -209,6 +209,19 @@ class HealthResponse(BaseModel):
     cache_status: str = "operational"
 
 
+class CacheStatsResponse(BaseModel):
+    size: int = 0
+    max_size: int = 500
+    hits: int = 0
+    misses: int = 0
+    hit_ratio_percent: float = 0.0
+
+
+class CacheClearResponse(BaseModel):
+    status: str = "ok"
+    cleared_entries: int = 0
+
+
 class SystemMetricsResponse(BaseModel):
     status: str = "ok"
     service: str = "nlp-productivity-toolkit"
@@ -217,6 +230,7 @@ class SystemMetricsResponse(BaseModel):
     python_version: str
     configured_model: str
     active_endpoints: int
+    cache: Optional[CacheStatsResponse] = None
 
 
 class UsageMetadata(BaseModel):
