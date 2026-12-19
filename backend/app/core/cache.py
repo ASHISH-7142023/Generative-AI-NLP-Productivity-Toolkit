@@ -58,13 +58,26 @@ class ResponseCache:
             self.hits += 1
             return entry.value
 
+    def _evict_expired_locked(self) -> int:
+        """Removes all expired entries while caller holds self._lock."""
+        expired_keys = [k for k, entry in self._cache.items() if entry.is_expired()]
+        for k in expired_keys:
+            del self._cache[k]
+        return len(expired_keys)
+
     def set(self, key: str, value: Any, ttl_seconds: Optional[float] = None) -> None:
         """Stores a value in the cache with optional custom TTL."""
         ttl = ttl_seconds if ttl_seconds is not None else self.default_ttl
         with self._lock:
-            # Evict expired entries if approaching capacity
+            if key in self._cache:
+                self._cache[key] = CacheEntry(value, ttl)
+                self._cache.move_to_end(key)
+                return
+
+            # Evict expired entries before falling back to LRU eviction
             if len(self._cache) >= self.max_size:
-                # Remove oldest item (LRU)
+                self._evict_expired_locked()
+            if len(self._cache) >= self.max_size:
                 self._cache.popitem(last=False)
 
             self._cache[key] = CacheEntry(value, ttl)
