@@ -4,6 +4,7 @@ import pytest
 from app.core.cost_calculator import (
     estimate_token_count,
     calculate_cost,
+    format_cost_usd,
     get_token_breakdown,
     MODEL_RATES,
 )
@@ -56,3 +57,17 @@ def test_get_token_breakdown_structure():
     assert "estimated_cost_usd" in breakdown
     assert breakdown["total_tokens"] == breakdown["prompt_tokens"] + breakdown["completion_tokens"]
     assert breakdown["estimated_cost_usd"] > 0
+
+
+def test_calculate_cost_new_model_tiers_and_clamping():
+    assert "gpt-4.1" in MODEL_RATES
+    assert "gpt-4.1-mini" in MODEL_RATES
+    assert "o3-mini" in MODEL_RATES
+    assert calculate_cost("gpt-4.1-mini", -500, -500) == 0.0
+    assert calculate_cost("gpt-4.1", 1_000_000, 1_000_000) == 10.0
+
+
+def test_format_cost_usd():
+    assert format_cost_usd(0.0) == "$0.00"
+    assert format_cost_usd(0.00001) == "<$0.0001"
+    assert format_cost_usd(0.01234) == "$0.0123"
