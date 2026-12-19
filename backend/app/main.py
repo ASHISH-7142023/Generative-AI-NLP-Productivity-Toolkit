@@ -13,7 +13,7 @@ from app.core.config import settings
 from app.core.exceptions import AppException
 from app.core.logging_config import logger, setup_logging
 from app.core.middleware import RequestIDMiddleware
-from app.core.security import SecurityHeadersMiddleware
+from app.core.security import RateLimitMiddleware, SecurityHeadersMiddleware
 from app.services.openai_service import OpenAIServiceException
 
 OPENAPI_TAGS = [
@@ -69,6 +69,10 @@ app = FastAPI(
     docs_url="/docs" if settings.APP_ENV == "development" else None,
     redoc_url="/redoc" if settings.APP_ENV == "development" else None,
 )
+
+# Rate Limiting Middleware (configurable via ENABLE_RATE_LIMITING)
+if settings.ENABLE_RATE_LIMITING:
+    app.add_middleware(RateLimitMiddleware)
 
 # Security Headers Middleware
 app.add_middleware(SecurityHeadersMiddleware)
@@ -142,7 +146,8 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
 
 @app.exception_handler(Exception)
 async def general_exception_handler(request: Request, exc: Exception):
-    logger.exception("Unhandled server exception: %s", str(exc))
+    request_id = getattr(request.state, "request_id", "unknown")
+    logger.exception("Unhandled server exception (request_id=%s, path=%s): %s", request_id, request.url.path, str(exc))
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         content=ErrorResponse(
