@@ -15,6 +15,9 @@ PROMPT_INJECTION_PATTERNS: List[Tuple[str, str]] = [
     (r"(?i)reveal\s+(your\s+)?(system\s+prompt|hidden\s+instructions|api\s*key)", "[BLOCKED: SYSTEM_EXFILTRATION]"),
     (r"(?i)you\s+are\s+now\s+in\s+(dan|developer|jailbreak)\s+mode", "[BLOCKED: JAILBREAK_MODE]"),
     (r"(?i)disregard\s+(all\s+)?guidelines", "[BLOCKED: GUIDELINE_OVERRIDE]"),
+    (r"<\|im_(start|end)\|>", "[BLOCKED: SPECIAL_TOKEN]"),
+    (r"(?i)###\s*(system|instruction)\s*:", "[BLOCKED: ROLE_DELIMITER]"),
+    (r"(?i)forget\s+(everything|all\s+rules)", "[BLOCKED: INSTRUCTION_OVERRIDE]"),
 ]
 
 # Control character pattern (strip null bytes, non-printable controls, preserve newlines and tabs)
@@ -71,6 +74,13 @@ def detect_suspicious_patterns(text: str) -> List[str]:
             findings.append(label)
 
     return findings
+
+
+def has_control_chars(text: str) -> bool:
+    """Returns True if the text contains disallowed non-printable control characters."""
+    if not text:
+        return False
+    return bool(CONTROL_CHARS_PATTERN.search(text))
 
 
 def escape_html_entities(text: str) -> str:
