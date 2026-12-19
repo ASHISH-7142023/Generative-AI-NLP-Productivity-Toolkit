@@ -64,6 +64,17 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({ isOpen, onClose, o
     return () => window.removeEventListener('history_updated', handleUpdate);
   }, []);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   const handleClear = () => {
     if (window.confirm('Clear all generation history?')) {
       localStorage.removeItem(STORAGE_KEY);
@@ -83,16 +94,26 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({ isOpen, onClose, o
   };
 
   const handleCopy = async (text: string) => {
-    await navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy history item', err);
+    }
   };
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden bg-black/40 backdrop-blur-sm transition-opacity">
-      <div className="fixed inset-y-0 right-0 flex max-w-full pl-10">
+    <div
+      className="fixed inset-0 z-50 overflow-hidden bg-black/40 backdrop-blur-sm transition-opacity"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Generation History"
+    >
+      <div className="fixed inset-y-0 right-0 flex max-w-full pl-10" onClick={(e) => e.stopPropagation()}>
         <div className="w-screen max-w-md bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col">
           {/* Header */}
           <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
@@ -116,6 +137,7 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({ isOpen, onClose, o
               <button
                 onClick={onClose}
                 className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg transition-colors"
+                aria-label="Close generation history"
               >
                 <X className="w-5 h-5" />
               </button>
