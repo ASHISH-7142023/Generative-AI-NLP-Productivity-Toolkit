@@ -12,6 +12,7 @@ import {
 } from '../types/api';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+const DEFAULT_TIMEOUT_MS = 35000;
 
 class ApiClientError extends Error {
   code: string;
@@ -25,15 +26,26 @@ class ApiClientError extends Error {
   }
 }
 
-async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+async function request<T>(
+  endpoint: string,
+  options: RequestInit = {},
+  timeoutMs: number = DEFAULT_TIMEOUT_MS
+): Promise<T> {
   const url = `${BASE_URL}${endpoint}`;
   const headers = {
     'Content-Type': 'application/json',
     ...(options.headers || {}),
   };
 
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
   try {
-    const res = await fetch(url, { ...options, headers });
+    const res = await fetch(url, {
+      ...options,
+      headers,
+      signal: options.signal ?? controller.signal,
+    });
     const data = await res.json().catch(() => null);
 
     if (!res.ok) {
@@ -53,12 +65,21 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
     if (err instanceof ApiClientError) {
       throw err;
     }
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new ApiClientError(
+        `Request timed out after ${Math.round(timeoutMs / 1000)}s. Please try again.`,
+        'TIMEOUT_ERROR',
+        504
+      );
+    }
     // Handle network disconnection or server offline
     throw new ApiClientError(
       'Cannot connect to backend server. Please ensure the FastAPI server is running on http://localhost:8000.',
       'NETWORK_ERROR',
       0
     );
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
 
