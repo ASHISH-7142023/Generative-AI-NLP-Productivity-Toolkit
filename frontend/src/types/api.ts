@@ -1,10 +1,21 @@
-export type FeatureType = 'eda' | 'visualization' | 'resume' | 'interview' | 'meeting';
+export type FeatureType = 'eda' | 'visualization' | 'resume' | 'cover_letter' | 'interview' | 'meeting';
 
 export interface HealthResponse {
   status: string;
   service: string;
   version: string;
   model_configured: string;
+  openai_key_configured?: boolean;
+  environment?: string;
+  cache_status?: string;
+}
+
+export interface CacheStats {
+  size: number;
+  max_size: number;
+  hits: number;
+  misses: number;
+  hit_ratio_percent: number;
 }
 
 export interface SystemMetricsResponse {
@@ -15,11 +26,21 @@ export interface SystemMetricsResponse {
   python_version: string;
   configured_model: string;
   active_endpoints: number;
+  cache?: CacheStats;
+}
+
+export interface CacheClearResponse {
+  status: string;
+  cleared_entries: number;
 }
 
 export interface UsageMetadata {
   estimated_tokens?: number;
+  prompt_tokens?: number;
+  completion_tokens?: number;
+  estimated_cost_usd?: number;
   character_count: number;
+  cached?: boolean;
 }
 
 export interface FeatureResponse {
